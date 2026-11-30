@@ -837,3 +837,33 @@ name = "Bad"
 		t.Error("def with an oversized template must be dropped")
 	}
 }
+
+// A pre-release sorts after the release before it and before its own release,
+// so a self-update offers an rc (vm finding of 2026-11-30).
+func TestCompareVersionsPreRelease(t *testing.T) {
+	cases := []struct {
+		a, b string
+		want int
+	}{
+		{"0.17.2-rc1", "0.17.1", 1},
+		{"v0.17.2-rc1", "0.17.1", 1},
+		{"0.17.2-rc1", "0.17.2", -1},
+		{"0.17.2", "v0.17.2-rc3", 1},
+		{"0.17.2-rc1", "0.17.2-rc2", -1},
+		{"0.17.2-rc10", "0.17.2-rc2", 1},
+		{"0.17.2-rc1", "v0.17.2-rc1", 0},
+		{"0.17.2-beta1", "0.17.2-rc1", -1},
+		{"0.17.2-rc.2", "0.17.2-rc.10", -1},
+		{"0.17.2+build5", "0.17.2", 0},
+		{"0.10.0", "0.9.0", 1},
+	}
+	for _, c := range cases {
+		if got := CompareVersions(c.a, c.b); got != c.want {
+			t.Errorf("CompareVersions(%q, %q) = %d, want %d", c.a, c.b, got, c.want)
+		}
+	}
+	// min_kpm ignores the pre-release: an rc has the features of its release.
+	if !MinKpmSatisfied("0.17.0-rc1", "0.17.0") || MinKpmSatisfied("0.17.0-rc1", "0.17.1") {
+		t.Error("MinKpmSatisfied must compare the release part only")
+	}
+}
