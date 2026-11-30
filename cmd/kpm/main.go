@@ -487,6 +487,9 @@ func (a *App) seedSelf() error {
 	if err := a.migrateSelfRegistry(); err != nil {
 		return err
 	}
+	if err := a.restoreSelfDef(); err != nil {
+		return err
+	}
 	ps := a.state.Get(selfID)
 	if ps.InstalledVersion == "" {
 		ps.InstalledVersion = version.Version
