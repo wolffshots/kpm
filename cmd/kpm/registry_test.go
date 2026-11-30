@@ -412,8 +412,8 @@ func TestInstallIdempotentWhenUnchanged(t *testing.T) {
 	if code != exitOK {
 		t.Fatalf("idempotent re-install should exit 0, got %d", code)
 	}
-	if got := lastJSON(t, out); !strings.Contains(got, `"changed":["nickelmenu"]`) {
-		t.Errorf("idempotent re-install should report changed: %s", got)
+	if got := lastJSON(t, out); !strings.Contains(got, `"changed":[]`) {
+		t.Errorf("idempotent re-install writes no def, so changed must be empty: %s", got)
 	}
 
 	// Now drift the local def; re-install must refuse and point at sync.

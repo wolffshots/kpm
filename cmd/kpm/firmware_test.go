@@ -506,3 +506,15 @@ func TestRemoveBuiltinLine4(t *testing.T) {
 		t.Error("the state must stay on line 4")
 	}
 }
+
+// On 6.x the install review shows the asset of the [fw6] table, which is the
+// one that kpm downloads (vm finding of 2026-11-28).
+func TestInstallReviewShowsLineAsset(t *testing.T) {
+	a := newTestApp(t)
+	seedRegistry(t, a, "main", nmManifest+"\n  [packages.nickelmenu.fw6]\n  asset = \"Kobo.tgz\"\n")
+	writeFirmware(t, a, fw6)
+	out := captureStdout(t, func() { a.cmdInstall([]string{"nickelmenu"}) })
+	if !strings.Contains(out, "  asset    Kobo.tgz\n") {
+		t.Errorf("review on 6.x must show the [fw6] asset:\n%s", out)
+	}
+}
