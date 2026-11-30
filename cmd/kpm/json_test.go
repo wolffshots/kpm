@@ -84,7 +84,7 @@ func TestSearchJSONGolden(t *testing.T) {
 	// nickelclock has a registry def and is installed (in state) but has NO local
 	// packages.d def, so kpm cannot uninstall it (cmdUninstall needs a local def):
 	// uninstallable is false, not driven by the registry's advertised recipe (M2).
-	want := `{"packages":[{"id":"nickelclock","name":"NickelClock","description":"Show the time in the reading header","homepage":"https://github.com/shermp/NickelClock","source":"github.com/shermp/NickelClock","registry":"main","installed":"v0.4.0","pinned":null,"staged":false,"uninstallable":false,"min_kpm":"0.4.0","min_kpm_ok":true,"has_config":false,"tested_fw":null,"fw_untested":false,"missing_files":null,"is_self":false,"self_configured":false,"conflicts":[],"conflicts_active":[],"requires":[],"requires_missing":[],"required_by":[],"rolling":false,"install_method":"tgz","kind":"mod","available":true,"unavailable_reason":null}],"staged":{"count":0,"ids":[]},"registries":[{"name":"main","refreshed":"2026-07-20T09:00:00Z"}],"device_fw":null}`
+	want := `{"packages":[{"id":"nickelclock","name":"NickelClock","description":"Show the time in the reading header","homepage":"https://github.com/shermp/NickelClock","source":"github.com/shermp/NickelClock","registry":"main","installed":"v0.4.0","pinned":null,"staged":false,"uninstallable":false,"min_kpm":"0.4.0","min_kpm_ok":true,"has_config":false,"tested_fw":null,"fw_untested":false,"missing_files":null,"is_self":false,"self_configured":false,"conflicts":[],"conflicts_active":[],"requires":[],"requires_missing":[],"required_by":[],"rolling":false,"install_method":"tgz","kind":"mod","available":true,"unavailable_reason":null,"latest":null,"update":false}],"staged":{"count":0,"ids":[]},"registries":[{"name":"main","refreshed":"2026-07-20T09:00:00Z"}],"device_fw":null}`
 	if got != want {
 		t.Errorf("search --json\n got: %s\nwant: %s", got, want)
 	}
@@ -141,7 +141,7 @@ func TestSearchJSONUnregisteredAndStaged(t *testing.T) {
 
 	out := captureStdout(t, func() { a.cmdSearch([]string{"--json"}) })
 	got := lastJSON(t, out)
-	want := `{"packages":[{"id":"handmade","name":"Handmade","description":null,"homepage":null,"source":"github.com/me/handmade","registry":null,"installed":"v1.0.0","pinned":null,"staged":true,"uninstallable":false,"min_kpm":null,"min_kpm_ok":true,"has_config":false,"tested_fw":null,"fw_untested":false,"missing_files":null,"is_self":false,"self_configured":false,"conflicts":[],"conflicts_active":[],"requires":[],"requires_missing":[],"required_by":[],"rolling":false,"install_method":"tgz","kind":"mod","available":true,"unavailable_reason":null}],"staged":{"count":1,"ids":["handmade"]},"registries":[],"device_fw":null}`
+	want := `{"packages":[{"id":"handmade","name":"Handmade","description":null,"homepage":null,"source":"github.com/me/handmade","registry":null,"installed":"v1.0.0","pinned":null,"staged":true,"uninstallable":false,"min_kpm":null,"min_kpm_ok":true,"has_config":false,"tested_fw":null,"fw_untested":false,"missing_files":null,"is_self":false,"self_configured":false,"conflicts":[],"conflicts_active":[],"requires":[],"requires_missing":[],"required_by":[],"rolling":false,"install_method":"tgz","kind":"mod","available":true,"unavailable_reason":null,"latest":null,"update":false}],"staged":{"count":1,"ids":["handmade"]},"registries":[],"device_fw":null}`
 	if got != want {
 		t.Errorf("search --json\n got: %s\nwant: %s", got, want)
 	}
@@ -173,7 +173,7 @@ func TestSearchJSONSelfRowUnconfigured(t *testing.T) {
 	}
 	out := captureStdout(t, func() { a.cmdSearch([]string{"--json"}) })
 	got := lastJSON(t, out)
-	want := `{"packages":[{"id":"kpm","name":"kpm","description":"Kobo package manager","homepage":null,"source":"github.com/wolffshots/kpm","registry":"main","installed":"0.7.0","pinned":null,"staged":false,"uninstallable":false,"min_kpm":null,"min_kpm_ok":true,"has_config":false,"tested_fw":null,"fw_untested":false,"missing_files":null,"is_self":true,"self_configured":false,"conflicts":[],"conflicts_active":[],"requires":[],"requires_missing":[],"required_by":[],"rolling":false,"install_method":"tgz","kind":"mod","available":true,"unavailable_reason":null}],"staged":{"count":0,"ids":[]},"registries":[{"name":"main","refreshed":null}],"device_fw":null}`
+	want := `{"packages":[{"id":"kpm","name":"kpm","description":"Kobo package manager","homepage":null,"source":"github.com/wolffshots/kpm","registry":"main","installed":"0.7.0","pinned":null,"staged":false,"uninstallable":false,"min_kpm":null,"min_kpm_ok":true,"has_config":false,"tested_fw":null,"fw_untested":false,"missing_files":null,"is_self":true,"self_configured":false,"conflicts":[],"conflicts_active":[],"requires":[],"requires_missing":[],"required_by":[],"rolling":false,"install_method":"tgz","kind":"mod","available":true,"unavailable_reason":null,"latest":null,"update":false}],"staged":{"count":0,"ids":[]},"registries":[{"name":"main","refreshed":null}],"device_fw":null}`
 	if got != want {
 		t.Errorf("search --json (unconfigured self row)\n got: %s\nwant: %s", got, want)
 	}
@@ -191,7 +191,7 @@ func TestSearchJSONSelfRowAdopted(t *testing.T) {
 	adoptInState(t, a, "github.com/wolffshots/kpm", "github") // durable adoption identity
 	out := captureStdout(t, func() { a.cmdSearch([]string{"--json"}) })
 	got := lastJSON(t, out)
-	want := `{"packages":[{"id":"kpm","name":"kpm","description":"Kobo package manager","homepage":null,"source":"github.com/wolffshots/kpm","registry":"main","installed":"0.7.0","pinned":null,"staged":false,"uninstallable":false,"min_kpm":null,"min_kpm_ok":true,"has_config":false,"tested_fw":null,"fw_untested":false,"missing_files":null,"is_self":true,"self_configured":true,"conflicts":[],"conflicts_active":[],"requires":[],"requires_missing":[],"required_by":[],"rolling":false,"install_method":"tgz","kind":"mod","available":true,"unavailable_reason":null}],"staged":{"count":0,"ids":[]},"registries":[{"name":"main","refreshed":null}],"device_fw":null}`
+	want := `{"packages":[{"id":"kpm","name":"kpm","description":"Kobo package manager","homepage":null,"source":"github.com/wolffshots/kpm","registry":"main","installed":"0.7.0","pinned":null,"staged":false,"uninstallable":false,"min_kpm":null,"min_kpm_ok":true,"has_config":false,"tested_fw":null,"fw_untested":false,"missing_files":null,"is_self":true,"self_configured":true,"conflicts":[],"conflicts_active":[],"requires":[],"requires_missing":[],"required_by":[],"rolling":false,"install_method":"tgz","kind":"mod","available":true,"unavailable_reason":null,"latest":null,"update":false}],"staged":{"count":0,"ids":[]},"registries":[{"name":"main","refreshed":null}],"device_fw":null}`
 	if got != want {
 		t.Errorf("search --json (adopted self row)\n got: %s\nwant: %s", got, want)
 	}
@@ -553,8 +553,8 @@ asset = "KoboRoot.tgz"
 	out := captureStdout(t, func() { a.cmdSearch([]string{"--json"}) })
 	got := lastJSON(t, out)
 	want := `{"packages":[` +
-		`{"id":"kobo-tweaks","name":"Kobo Tweaks","description":null,"homepage":null,"source":"github.com/o/kobo-tweaks","registry":"main","installed":"v1.0.0","pinned":null,"staged":false,"uninstallable":false,"min_kpm":"0.10.0","min_kpm_ok":true,"has_config":false,"tested_fw":null,"fw_untested":false,"missing_files":null,"is_self":false,"self_configured":false,"conflicts":["nickelclock"],"conflicts_active":["nickelclock"],"requires":[],"requires_missing":[],"required_by":[],"rolling":false,"install_method":"tgz","kind":"mod","available":true,"unavailable_reason":null},` +
-		`{"id":"nickelclock","name":"NickelClock","description":null,"homepage":null,"source":"github.com/shermp/NickelClock","registry":"main","installed":"v0.4.0","pinned":null,"staged":false,"uninstallable":false,"min_kpm":null,"min_kpm_ok":true,"has_config":false,"tested_fw":null,"fw_untested":false,"missing_files":null,"is_self":false,"self_configured":false,"conflicts":[],"conflicts_active":["kobo-tweaks"],"requires":[],"requires_missing":[],"required_by":[],"rolling":false,"install_method":"tgz","kind":"mod","available":true,"unavailable_reason":null}],` +
+		`{"id":"kobo-tweaks","name":"Kobo Tweaks","description":null,"homepage":null,"source":"github.com/o/kobo-tweaks","registry":"main","installed":"v1.0.0","pinned":null,"staged":false,"uninstallable":false,"min_kpm":"0.10.0","min_kpm_ok":true,"has_config":false,"tested_fw":null,"fw_untested":false,"missing_files":null,"is_self":false,"self_configured":false,"conflicts":["nickelclock"],"conflicts_active":["nickelclock"],"requires":[],"requires_missing":[],"required_by":[],"rolling":false,"install_method":"tgz","kind":"mod","available":true,"unavailable_reason":null,"latest":null,"update":false},` +
+		`{"id":"nickelclock","name":"NickelClock","description":null,"homepage":null,"source":"github.com/shermp/NickelClock","registry":"main","installed":"v0.4.0","pinned":null,"staged":false,"uninstallable":false,"min_kpm":null,"min_kpm_ok":true,"has_config":false,"tested_fw":null,"fw_untested":false,"missing_files":null,"is_self":false,"self_configured":false,"conflicts":[],"conflicts_active":["kobo-tweaks"],"requires":[],"requires_missing":[],"required_by":[],"rolling":false,"install_method":"tgz","kind":"mod","available":true,"unavailable_reason":null,"latest":null,"update":false}],` +
 		`"staged":{"count":0,"ids":[]},"registries":[{"name":"main","refreshed":null}],"device_fw":null}`
 	if got != want {
 		t.Errorf("search --json (conflicts)\n got: %s\nwant: %s", got, want)
@@ -770,5 +770,49 @@ func TestSearchJSONUninstallableRespectsPolicy(t *testing.T) {
 	}
 	if !strings.Contains(got, `"uninstallable":false`) {
 		t.Errorf("policy-refused marker must report uninstallable:false: %s", got)
+	}
+}
+
+// search --json carries the update that the last check found, so the UI row
+// shows it before the first Refresh (vm finding of 2026-11-30). A staged
+// package and a package with no local def get none.
+func TestSearchJSONCachedUpdate(t *testing.T) {
+	a := newTestApp(t)
+	setVersion(t, "0.6.0")
+	for _, id := range []string{"upd", "cur", "stg"} {
+		if err := config.Save(a.paths.PackageFile(id), &config.Package{
+			Name: id, Source: "github.com/me/" + id, Forge: "github", Asset: "KoboRoot.tgz",
+		}); err != nil {
+			t.Fatal(err)
+		}
+		ps := a.state.Get(id)
+		ps.InstalledVersion = "v1.0.0"
+		ps.LatestSeen = "v2.0.0"
+	}
+	a.state.Get("cur").LatestSeen = "v1.0.0"
+	a.state.Get("stg").StagedVersion = "v2.0.0"
+	if err := a.state.Save(); err != nil {
+		t.Fatal(err)
+	}
+	out := captureStdout(t, func() { a.cmdSearch([]string{"--json"}) })
+	var payload struct {
+		Packages []struct {
+			ID     string  `json:"id"`
+			Latest *string `json:"latest"`
+			Update bool    `json:"update"`
+		} `json:"packages"`
+	}
+	if err := json.Unmarshal([]byte(lastJSON(t, out)), &payload); err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]struct {
+		latest string
+		update bool
+	}{"upd": {"v2.0.0", true}, "cur": {"v1.0.0", false}, "stg": {"v2.0.0", false}}
+	for _, p := range payload.Packages {
+		w := want[p.ID]
+		if p.Latest == nil || *p.Latest != w.latest || p.Update != w.update {
+			t.Errorf("%s: latest %v update %v, want %s %v", p.ID, p.Latest, p.Update, w.latest, w.update)
+		}
 	}
 }

@@ -131,6 +131,10 @@ type State struct {
 	// Carryover records the bundle that kpm keeps on firmware 4.x for the
 	// upgrade to 6.x (QT6-FIRMWARE6.md section 3h). Nil when there is none.
 	Carryover *Carryover `json:"carryover,omitempty"`
+	// CarryoverWarned is the carry-over warning that kpm last logged while
+	// there was no bundle: the error and the left-out set. kpm logs it again
+	// only when it changes. A new bundle clears it.
+	CarryoverWarned string `json:"carryover_warned,omitempty"`
 
 	path string // where it was loaded from, for Save
 	// CorruptBackup is set (not serialized) when Load recovered from an

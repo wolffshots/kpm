@@ -192,6 +192,12 @@ type jsonSearchPkg struct {
 	// the reason in place of Install (QT6-FIRMWARE6.md section 3c rules 8, 9).
 	Available         bool    `json:"available"`
 	UnavailableReason *string `json:"unavailable_reason"`
+	// Latest and Update are what the last check found, from state.json, as in
+	// `kpm status`. So the UI shows a known update before its first Refresh.
+	// The check merge of the UI replaces them. Latest is null when kpm has
+	// not checked the package.
+	Latest *string `json:"latest"`
+	Update bool    `json:"update"`
 }
 
 // availability returns the available and unavailable_reason fields of a row.
@@ -398,6 +404,18 @@ func (a *App) searchJSON(cfg *registry.Config, entries map[string]*registry.Entr
 		}
 		available, reason := availability(eff, line)
 
+		// The cached update, with the rules of `kpm status`.
+		var latest *string
+		update := false
+		if local != nil && a.configured(local) {
+			latest = ptr(ps.LatestSeen)
+			if ps.InstalledVersion != "" && ps.StagedVersion == "" && local.AvailableOn(line) {
+				if target, ok := updateTarget(local, ps, a.effectivePin(local)); ok {
+					latest, update = ptr(target), true
+				}
+			}
+		}
+
 		pkgs = append(pkgs, jsonSearchPkg{
 			ID:             id,
 			Name:           name,
@@ -429,6 +447,8 @@ func (a *App) searchJSON(cfg *registry.Config, entries map[string]*registry.Entr
 
 			Available:         available,
 			UnavailableReason: reason,
+			Latest:            latest,
+			Update:            update,
 		})
 	}
 

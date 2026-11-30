@@ -21,7 +21,8 @@ QString PackageRow::badgeText(const QJsonObject &json) {
     return QStringLiteral("files missing");
   }
   // §5 state table. installed is JSON null (→ empty string) when not installed;
-  // latest/update are merged in from `kpm check --json` (absent until a check).
+  // latest/update come from the last check in state.json (search --json), and a
+  // Refresh merges in the new ones from `kpm check --json`.
   if (json.value("staged").toBool()) {
     return QStringLiteral("● reboot pending"); // ●
   }
