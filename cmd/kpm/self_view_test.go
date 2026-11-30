@@ -166,6 +166,9 @@ func TestUpdateTargetNeverOffersOlderSelf(t *testing.T) {
 		{"self newer latest", self, &state.PackageState{InstalledVersion: "0.15.0", LatestSeen: "v0.16.0"}, "", true},
 		{"self rc to its final", self, &state.PackageState{InstalledVersion: "0.16.0-rc2", LatestSeen: "v0.16.0"}, "", true},
 		{"self older latest, files missing", self, &state.PackageState{InstalledVersion: "0.16.0-rc2", LatestSeen: "v0.15.0", MissingFiles: []string{"x"}}, "", false},
+		{"self release to a newer rc", self, &state.PackageState{InstalledVersion: "0.17.1", LatestSeen: "v0.17.2-rc1"}, "", true},
+		{"self release over its own rc", self, &state.PackageState{InstalledVersion: "0.17.2", LatestSeen: "v0.17.2-rc1"}, "", false},
+		{"self rc to the next rc", self, &state.PackageState{InstalledVersion: "0.17.2-rc1", LatestSeen: "v0.17.2-rc2"}, "", true},
 		{"self pinned older", self, &state.PackageState{InstalledVersion: "0.16.0-rc2", LatestSeen: "v0.15.0"}, "v0.15.0", true},
 		{"other package older latest", other, &state.PackageState{InstalledVersion: "v1.0.0", LatestSeen: "v0.9.0"}, "", true},
 	}

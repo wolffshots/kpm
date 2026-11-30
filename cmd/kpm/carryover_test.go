@@ -425,3 +425,56 @@ func TestCarryoverSelfOffNoLeftOutWarning(t *testing.T) {
 		t.Error("the other left-out package must still be logged")
 	}
 }
+
+// Without a bundle, the same warning is logged once, not on each command. A
+// new reason logs again, and a built bundle resets it (vm finding of
+// 2026-11-30).
+func TestCarryoverNoBundleWarnsOnce(t *testing.T) {
+	a, _ := carryoverSetup(t)
+	a.locked = true
+	p, _ := config.Load(a.paths.PackageFile(selfID), selfID)
+	src := p.Source
+	p.Source = ""
+	os.Remove(a.paths.PackageFile(selfID)) // Save keeps the tables of an existing file
+	if err := config.Save(a.paths.PackageFile(selfID), p); err != nil {
+		t.Fatal(err)
+	}
+	count := func(s string) int {
+		b, _ := os.ReadFile(a.paths.LogFile())
+		return strings.Count(string(b), s)
+	}
+	for i := 0; i < 3; i++ {
+		a.carryoverAfter("check")
+	}
+	if n := count("carry-over: no bundle"); n != 1 {
+		t.Errorf("no-bundle warning logged %d times, want once", n)
+	}
+	if n := count("carry-over: old is not in the bundle"); n != 1 {
+		t.Errorf("left-out warning logged %d times, want once", n)
+	}
+	// A new left-out package changes the warning.
+	if err := config.Save(a.paths.PackageFile("old2"), &config.Package{Name: "old2", Source: "example.com/o/old2", Asset: "KoboRoot.tgz"}); err != nil {
+		t.Fatal(err)
+	}
+	a.state.Get("old2").InstalledVersion = "v1"
+	a.carryoverAfter("check")
+	if n := count("carry-over: old2 is not in the bundle"); n != 1 {
+		t.Errorf("new left-out warning logged %d times, want once", n)
+	}
+	if n := count("carry-over: old is not in the bundle"); n != 1 {
+		t.Errorf("old left-out warning logged %d times after a change, want still once", n)
+	}
+	if n := count("carry-over: no bundle"); n != 1 {
+		t.Errorf("unchanged no-bundle error logged %d times, want once", n)
+	}
+	// Self-update on again: the bundle is built and the record is reset.
+	p.Source = src
+	os.Remove(a.paths.PackageFile(selfID))
+	if err := config.Save(a.paths.PackageFile(selfID), p); err != nil {
+		t.Fatal(err)
+	}
+	a.carryoverAfter("check")
+	if a.state.Carryover == nil || a.state.CarryoverWarned != nil {
+		t.Errorf("carryover %v warned %q, want a bundle and no record", a.state.Carryover, a.state.CarryoverWarned)
+	}
+}

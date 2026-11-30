@@ -322,14 +322,24 @@ func MinKpmSatisfied(running, required string) bool {
 	if strings.TrimSpace(required) == "" {
 		return true
 	}
-	return CompareVersions(running, required) >= 0
+	// A pre-release meets the min_kpm of its release: "0.17.0-rc1" has the
+	// features of 0.17.0.
+	return compareParts(versionParts(running), versionParts(required)) >= 0
 }
 
 // CompareVersions compares two dotted-numeric versions (section 9.8): -1, 0
 // or 1. A single leading "v" is stripped and a non-numeric segment counts as
-// 0, so "0.16.0-rc2" and "0.16.0" compare equal.
+// 0. A pre-release suffix after "-" comes before its release, so
+// "0.17.2-rc1" is newer than "0.17.1" and older than "0.17.2".
 func CompareVersions(a, b string) int {
-	as, bs := versionParts(a), versionParts(b)
+	if c := compareParts(versionParts(a), versionParts(b)); c != 0 {
+		return c
+	}
+	return comparePre(preRelease(a), preRelease(b))
+}
+
+// compareParts compares the numeric segments; a missing segment is 0.
+func compareParts(as, bs []int) int {
 	n := len(as)
 	if len(bs) > n {
 		n = len(bs)
@@ -350,6 +360,65 @@ func CompareVersions(a, b string) int {
 		}
 	}
 	return 0
+}
+
+// preRelease returns the suffix after the first "-", without build metadata
+// after "+". "" means a release.
+func preRelease(v string) string {
+	v = strings.SplitN(strings.TrimSpace(v), "+", 2)[0]
+	if i := strings.Index(v, "-"); i >= 0 {
+		return v[i+1:]
+	}
+	return ""
+}
+
+// comparePre compares two pre-release suffixes. A release ("") comes after
+// any pre-release. Dot-separated fields compare one by one: the letters
+// first, then the trailing number, so "rc10" is after "rc2".
+func comparePre(a, b string) int {
+	switch {
+	case a == b:
+		return 0
+	case a == "":
+		return 1
+	case b == "":
+		return -1
+	}
+	af, bf := strings.Split(a, "."), strings.Split(b, ".")
+	for i := 0; i < len(af) && i < len(bf); i++ {
+		ap, an := splitTrailingNumber(af[i])
+		bp, bn := splitTrailingNumber(bf[i])
+		if ap != bp {
+			return strings.Compare(ap, bp)
+		}
+		if an != bn {
+			if an < bn {
+				return -1
+			}
+			return 1
+		}
+	}
+	switch {
+	case len(af) < len(bf):
+		return -1
+	case len(af) > len(bf):
+		return 1
+	}
+	return 0
+}
+
+// splitTrailingNumber splits "rc12" into "rc" and 12. A field with no
+// trailing digits has the number -1.
+func splitTrailingNumber(s string) (string, int) {
+	i := len(s)
+	for i > 0 && s[i-1] >= '0' && s[i-1] <= '9' {
+		i--
+	}
+	if i == len(s) {
+		return s, -1
+	}
+	n, _ := strconv.Atoi(s[i:])
+	return s[:i], n
 }
 
 // FirmwareUntested reports whether a device running deviceFw is newer — by
@@ -403,6 +472,7 @@ func majorMinor(v string) (major, minor int) {
 
 func versionParts(v string) []int {
 	v = strings.TrimPrefix(strings.TrimSpace(v), "v")
+	v = strings.SplitN(strings.SplitN(v, "+", 2)[0], "-", 2)[0] // drop the pre-release
 	if v == "" {
 		return nil
 	}

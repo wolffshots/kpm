@@ -31,9 +31,9 @@ package main
 //                from the install dest (fonts plan §3.7), available(BOOL) +
 //                unavailable_reason(str|null) — no build for the firmware line
 //                (QT6-FIRMWARE6.md section 3c).
-//                latest/update are DELIBERATELY ABSENT here (registry defs carry
-//                no versions) — the hook merges them in from check
-//                (browsedialog.cc mergeCheck).
+//                latest(str|null) + update(BOOL) — what the last check found,
+//                from state.json, as in `kpm status`; a Refresh replaces them
+//                with the check result (browsedialog.cc mergeCheck).
 //   check   --json  (KpmProcess::check; takes the lock):
 //     packages[i]: id(str), latest(str|null), update(BOOL)  [+installed,pinned,error]
 //     For a REBUILT rolling release the payload carries installed == latest AND
@@ -188,13 +188,6 @@ func wantNumber(t *testing.T, m map[string]any, key string) float64 {
 	return n
 }
 
-func wantAbsent(t *testing.T, m map[string]any, key string) {
-	t.Helper()
-	if _, ok := m[key]; ok {
-		t.Fatalf("field %q must be ABSENT from this payload (contract §2.1): %v", key, m)
-	}
-}
-
 // wantNoPayload is lastJSON's opposite: it asserts stdout carries NO BEGIN_JSON
 // marker anywhere. Exactly one hook command may satisfy it — `kpm remove`, the
 // only one started with expectsPayload=false — because a marker appearing there
@@ -208,8 +201,7 @@ func wantNoPayload(t *testing.T, out string) {
 }
 
 // assertSearchPkg walks one search-payload package and pins every field the
-// hook's PackageRow/DetailDialog read, plus the deliberate absence of
-// latest/update (merged from check, not present in search).
+// hook's PackageRow/DetailDialog read, with latest/update from the last check.
 func assertSearchPkg(t *testing.T, pkg map[string]any) {
 	t.Helper()
 	wantStr(t, pkg, "id")
@@ -255,8 +247,8 @@ func assertSearchPkg(t *testing.T, pkg map[string]any) {
 	if m == "tgz" && k != "mod" {
 		t.Fatalf("a tgz package reported kind %q, want \"mod\"", k)
 	}
-	wantAbsent(t, pkg, "latest")
-	wantAbsent(t, pkg, "update")
+	wantStrOrNull(t, pkg, "latest")
+	wantBool(t, pkg, "update")
 }
 
 // ---- captureStderr (mirror of captureStdout) ----------------------------

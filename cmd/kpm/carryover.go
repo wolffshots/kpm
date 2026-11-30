@@ -66,10 +66,16 @@ func (a *App) carryoverAfter(cmd string) {
 	if !ok || !a.locked || a.paths.Line() != device.Line4 {
 		return
 	}
-	if err := a.refreshCarryover(online); err != nil {
+	if err := a.refreshCarryover(online); err != nil && !errors.As(err, new(warnedError)) {
 		a.paths.Log("WARN", "carry-over: "+err.Error())
 	}
 }
+
+// warnedError is a refreshCarryover error that kpm already logged, with the
+// same left-out set, the last time there was no bundle.
+type warnedError struct{ error }
+
+func (e warnedError) Unwrap() error { return e.error }
 
 // cmdCarryover is `kpm carryover`: it brings the bundle up to date now and
 // prints what it holds.
@@ -329,7 +335,30 @@ func (a *App) refreshCarryover(online bool) error {
 	// matters most when there is no bundle, so record a change of the
 	// left-out set on the old record, or warn each time without one.
 	if co := a.state.Carryover; co == nil {
-		a.noteLeftOut(nil, leftOut)
+		// Without a bundle the reason usually stays, for example with
+		// self-update off. Log only what changed, not all of it on each command.
+		w := a.state.CarryoverWarned
+		if w == nil {
+			w = &state.CarryoverWarning{}
+		}
+		msg := ""
+		if err != nil {
+			msg = err.Error()
+		}
+		if msg == w.Error && sameKeys(w.LeftOut, leftOut) {
+			if err != nil {
+				err = warnedError{err}
+			}
+			return err
+		}
+		a.noteLeftOut(w.LeftOut, leftOut)
+		if err != nil && msg == w.Error {
+			err = warnedError{err}
+		}
+		a.state.CarryoverWarned = &state.CarryoverWarning{Error: msg, LeftOut: leftOut}
+		if serr := a.state.Save(); err == nil {
+			err = serr
+		}
 	} else if !sameKeys(co.LeftOut, leftOut) {
 		a.noteLeftOut(before, leftOut)
 		co.LeftOut = leftOut
@@ -398,6 +427,7 @@ func (a *App) buildCarryover(online bool, leftOut map[string]string) (built bool
 		Packages: carried,
 		LeftOut:  leftOut,
 	}
+	a.state.CarryoverWarned = nil
 	if err := a.state.Save(); err != nil {
 		return true, err
 	}
