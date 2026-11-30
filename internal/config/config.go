@@ -1209,3 +1209,14 @@ func LoadAll(dir string) (pkgs []*Package, skipped SkippedDefs, err error) {
 	sort.Slice(pkgs, func(i, j int) bool { return pkgs[i].ID < pkgs[j].ID })
 	return pkgs, skipped, nil
 }
+
+// Parse decodes one package TOML from data, setting ID. It is Load without the
+// file read.
+func Parse(data, id string) (*Package, error) {
+	var p Package
+	if _, err := toml.Decode(data, &p); err != nil {
+		return nil, err
+	}
+	p.ID = id
+	return &p, nil
+}

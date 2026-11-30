@@ -13,15 +13,13 @@ import (
 
 	"kpm/internal/config"
 	"kpm/internal/forge"
+	"kpm/internal/selfdef"
 )
 
-// shippedSelfToml is the sourceless kpm.toml the release tarball ships (build/
-// package.go selfToml). Writing it over an adopted def reproduces exactly what
-// Nickel does when it unpacks a kpm self-update (SELF-SOURCE motivation).
-const shippedSelfToml = `name = "kpm"
-asset = "KoboRoot.tgz"
-pin = ""
-`
+// shippedSelfToml is the sourceless kpm.toml the release tarball ships.
+// Writing it over an adopted def reproduces exactly what Nickel does when it
+// unpacks a kpm self-update (SELF-SOURCE motivation).
+const shippedSelfToml = selfdef.Template
 
 // clobberSelfToml overwrites kpm.toml with the shipped, sourceless template,
 // simulating a self-update tarball unpack.
