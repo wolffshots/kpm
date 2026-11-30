@@ -312,19 +312,6 @@ func (a *App) carryoverSteps(cmd, without string) int {
 	return len(plan.fetch) + 1
 }
 
-// noBundleKey identifies the warning of a refresh that left no bundle: the
-// error and the left-out set.
-func noBundleKey(err error, leftOut map[string]string) string {
-	var b strings.Builder
-	if err != nil {
-		b.WriteString(err.Error())
-	}
-	for _, id := range sortedKeys(leftOut) {
-		b.WriteString("\n" + id + ": " + leftOut[id])
-	}
-	return b.String()
-}
-
 // refreshCarryover brings the bundle up to date on line 4 and makes sure the
 // rcK block is there. A package whose key did not change keeps its 6.x build
 // from the last bundle, so only a changed package uses the network. With
@@ -349,16 +336,26 @@ func (a *App) refreshCarryover(online bool) error {
 	// left-out set on the old record, or warn each time without one.
 	if co := a.state.Carryover; co == nil {
 		// Without a bundle the reason usually stays, for example with
-		// self-update off. Log it once, not on each command.
-		key := noBundleKey(err, leftOut)
-		if key == a.state.CarryoverWarned {
+		// self-update off. Log only what changed, not all of it on each command.
+		w := a.state.CarryoverWarned
+		if w == nil {
+			w = &state.CarryoverWarning{}
+		}
+		msg := ""
+		if err != nil {
+			msg = err.Error()
+		}
+		if msg == w.Error && sameKeys(w.LeftOut, leftOut) {
 			if err != nil {
 				err = warnedError{err}
 			}
 			return err
 		}
-		a.noteLeftOut(nil, leftOut)
-		a.state.CarryoverWarned = key
+		a.noteLeftOut(w.LeftOut, leftOut)
+		if err != nil && msg == w.Error {
+			err = warnedError{err}
+		}
+		a.state.CarryoverWarned = &state.CarryoverWarning{Error: msg, LeftOut: leftOut}
 		if serr := a.state.Save(); err == nil {
 			err = serr
 		}
@@ -430,7 +427,7 @@ func (a *App) buildCarryover(online bool, leftOut map[string]string) (built bool
 		Packages: carried,
 		LeftOut:  leftOut,
 	}
-	a.state.CarryoverWarned = ""
+	a.state.CarryoverWarned = nil
 	if err := a.state.Save(); err != nil {
 		return true, err
 	}

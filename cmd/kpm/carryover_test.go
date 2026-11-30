@@ -458,8 +458,14 @@ func TestCarryoverNoBundleWarnsOnce(t *testing.T) {
 	}
 	a.state.Get("old2").InstalledVersion = "v1"
 	a.carryoverAfter("check")
-	if n := count("carry-over: no bundle"); n != 2 {
-		t.Errorf("no-bundle warning logged %d times after a change, want 2", n)
+	if n := count("carry-over: old2 is not in the bundle"); n != 1 {
+		t.Errorf("new left-out warning logged %d times, want once", n)
+	}
+	if n := count("carry-over: old is not in the bundle"); n != 1 {
+		t.Errorf("old left-out warning logged %d times after a change, want still once", n)
+	}
+	if n := count("carry-over: no bundle"); n != 1 {
+		t.Errorf("unchanged no-bundle error logged %d times, want once", n)
 	}
 	// Self-update on again: the bundle is built and the record is reset.
 	p.Source = src
@@ -468,7 +474,7 @@ func TestCarryoverNoBundleWarnsOnce(t *testing.T) {
 		t.Fatal(err)
 	}
 	a.carryoverAfter("check")
-	if a.state.Carryover == nil || a.state.CarryoverWarned != "" {
+	if a.state.Carryover == nil || a.state.CarryoverWarned != nil {
 		t.Errorf("carryover %v warned %q, want a bundle and no record", a.state.Carryover, a.state.CarryoverWarned)
 	}
 }
