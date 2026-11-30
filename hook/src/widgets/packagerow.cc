@@ -47,6 +47,11 @@ QString PackageRow::badgeText(const QJsonObject &json) {
   }
   QString installed = json.value("installed").toString();
   if (installed.isEmpty()) {
+    // A package with no build for this firmware line cannot be installed, so
+    // "not installed" would read as an offer. The detail page gives the reason.
+    if (!json.value("available").toBool(true)) {
+      return QStringLiteral("unavailable");
+    }
     return QStringLiteral("not installed");
   }
   QString latest = json.value("latest").toString();

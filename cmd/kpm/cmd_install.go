@@ -119,7 +119,7 @@ func (a *App) cmdInstall(args []string) int {
 			if h, herr := registry.HashDef(entry.Def); herr == nil && h == a.state.Get(id).SyncedDefSHA256 {
 				fmt.Printf("%s is already installed from registry %s\n", id, existing.Registry)
 				if jsonMode {
-					emitMutation([]string{id}, nil, false, false, "")
+					emitMutation(nil, nil, false, false, "") // kpm wrote no def
 				}
 				return exitOK
 			}
@@ -183,8 +183,10 @@ func (a *App) cmdInstall(args []string) int {
 	// Confirm pause: print the def and exit 3 unless --yes (§9.6). The firmware
 	// note (D) reads the device firmware and the registry def's tested_fw — both
 	// advisory, so a missing/unreadable value simply omits the line.
+	// The review shows the source, forge and asset of the device's line.
 	deviceFw, _ := a.paths.Firmware()
-	printInstallDef(os.Stdout, id, entry.Registry, pkg, provenanceChange, deviceFw, entry.Def.TestedFwFor(line))
+	shown := pkg.ForLine(line)
+	printInstallDef(os.Stdout, id, entry.Registry, &shown, provenanceChange, deviceFw, entry.Def.TestedFwFor(line))
 	if len(extra) > 0 {
 		fmt.Printf("  also installs %s (required by %s)\n", strings.Join(extra, ", "), id)
 	}

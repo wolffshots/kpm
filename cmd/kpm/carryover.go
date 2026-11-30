@@ -178,7 +178,9 @@ func (a *App) carryoverLeftOut() map[string]string {
 	out := map[string]string{}
 	for _, p := range pkgs {
 		ps := a.state.Packages[p.ID]
-		if ps == nil || ps.InstalledVersion == "" {
+		// kpm is never left out alone: without it there is no bundle, and the
+		// "no bundle" error of planCarryover says so.
+		if p.ID == selfID || ps == nil || ps.InstalledVersion == "" {
 			continue
 		}
 		switch reason := a.carryoverSkip(p, entries[p.ID]); reason {

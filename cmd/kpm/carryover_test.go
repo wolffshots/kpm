@@ -403,3 +403,25 @@ func TestCarryoverWarnsLeftOutWithoutBundle(t *testing.T) {
 		t.Error("the left-out package must be logged without a bundle")
 	}
 }
+
+// With self-update off, kpm has no source, so there is no bundle. The "no
+// bundle" error says so. kpm is not also logged as a left-out package (vm
+// finding of 2026-11-28).
+func TestCarryoverSelfOffNoLeftOutWarning(t *testing.T) {
+	a, _ := carryoverSetup(t)
+	p, _ := config.Load(a.paths.PackageFile(selfID), selfID)
+	p.Source = ""
+	os.Remove(a.paths.PackageFile(selfID)) // Save keeps the tables of an existing file
+	if err := config.Save(a.paths.PackageFile(selfID), p); err != nil {
+		t.Fatal(err)
+	}
+	if err := a.refreshCarryover(true); err == nil || !strings.Contains(err.Error(), "no bundle") {
+		t.Fatalf("err = %v, want the no-bundle error", err)
+	}
+	if logContains(t, a, "carry-over: kpm is not in the bundle") {
+		t.Error("kpm must not be logged as a left-out package")
+	}
+	if !logContains(t, a, "carry-over: old is not in the bundle") {
+		t.Error("the other left-out package must still be logged")
+	}
+}
