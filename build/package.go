@@ -54,7 +54,7 @@ type tgzFile struct {
 func main() {
 	version := os.Getenv("KPM_VERSION")
 	if version == "" {
-		version = "0.17.1"
+		version = "0.17.2"
 	}
 
 	root, err := repoRoot()
