@@ -13,6 +13,8 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+
+	"kpm/internal/selfdef"
 )
 
 // tgz member paths (with the ./ prefix rcS expects) and their modes.
@@ -38,22 +40,9 @@ const (
 	koboSeedNm   = "kpm-seed/nm/kpm"
 )
 
-// selfToml is kpm's own package definition shipped in the tgz. It carries only
-// the release-invariant fields: kpm's source, forge, and pin all live in
-// state.json so they survive a self-update that overwrites this file (§10;
-// SELF-SOURCE.md). An adopted kpm reads its source/forge from state via the
-// effective* accessors; an un-adopted kpm has empty state, so it reads
-// "self-update not configured" and check/update skip it silently (F7). This file
-// is still shipped: its presence is what marks kpm registered. The fw6 table names
-// the dual Kobo.tgz, the asset a firmware 6.x self-update installs
-// (QT6-FIRMWARE6.md section 3d).
-const selfToml = `name = "kpm"
-asset = "KoboRoot.tgz"
-pin = ""
-
-[fw6]
-asset = "Kobo.tgz"
-`
+// selfToml is kpm's own package definition shipped in the tgz. Its text lives
+// in internal/selfdef, so kpm can recognize the shipped file on the device.
+const selfToml = selfdef.Template
 
 // tgzFile is one archive member.
 type tgzFile struct {
@@ -65,7 +54,7 @@ type tgzFile struct {
 func main() {
 	version := os.Getenv("KPM_VERSION")
 	if version == "" {
-		version = "0.16.1"
+		version = "0.17.0"
 	}
 
 	root, err := repoRoot()

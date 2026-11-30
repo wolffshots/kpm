@@ -240,8 +240,9 @@ func (a *App) syncOne(cfg *registry.Config, p *config.Package, overwrite bool) (
 		return apply()
 	}
 	// 4. Local drift: the def was edited since the last sync. Skip unless
-	//    --overwrite restores it from the registry.
-	if !overwrite {
+	//    --overwrite restores it from the registry. kpm's shipped template is
+	//    not an edit: a self-update unpacked it, so apply the registry def.
+	if !overwrite && !isShippedSelfDef(p) {
 		a.paths.Log("WARN", fmt.Sprintf("%s  local drift — skipped (use --overwrite)", p.ID))
 		fmt.Printf("%s: local def has been edited since last sync — skipped (use --overwrite to replace)\n", p.ID)
 		return syncSkipped, false, ""
