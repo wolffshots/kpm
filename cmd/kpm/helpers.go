@@ -3,6 +3,8 @@ package main
 import (
 	"fmt"
 	"os"
+	"path"
+	"strings"
 
 	"kpm/internal/config"
 	"kpm/internal/device"
@@ -190,6 +192,9 @@ func (a *App) adoptSelfFromEntry(entry *registry.Entry, pin string) error {
 // assertion. An empty or nil manifest passes (nil result) — hand-added packages
 // and kpm itself carry none. A member that fails to clean (malformed state) is
 // skipped, not reported: that is a manifest-data problem, not a missing file.
+//
+// A NickelHook library that is renamed aside by the failsafe counts as present.
+// See failsafePaths.
 func verifyManifest(paths device.Paths, members []string) []string {
 	var missing []string
 	for _, m := range members {
@@ -197,11 +202,41 @@ func verifyManifest(paths device.Paths, members []string) []string {
 		if err != nil {
 			continue
 		}
-		if _, err := os.Lstat(paths.HostPath(abs)); err != nil {
+		if !memberPresent(paths, abs) {
 			missing = append(missing, m)
 		}
 	}
 	return missing
+}
+
+// memberPresent reports whether the device path abs exists, or exists as a
+// NickelHook failsafe copy.
+func memberPresent(paths device.Paths, abs string) bool {
+	if _, err := os.Lstat(paths.HostPath(abs)); err == nil {
+		return true
+	}
+	for _, fs := range failsafePaths(abs) {
+		if _, err := os.Lstat(paths.HostPath(fs)); err == nil {
+			return true
+		}
+	}
+	return false
+}
+
+// failsafePaths returns the paths where the NickelHook failsafe can hold the
+// library abs. When Nickel loads a hook, NickelHook renames the .so aside and
+// renames it back failsafe_delay seconds later (15 for kpm and NickelSync). A
+// check that runs in that window must not report the hook as missing. The
+// upstream NickelHook uses <lib>.so.failsafe in the same folder. The qt6-support
+// fork (hook/NickelHook nh.c) uses the parent folder, so that the Qt plugin
+// loader does not see it. Only a .so has a failsafe copy.
+func failsafePaths(abs string) []string {
+	if !strings.HasSuffix(abs, ".so") {
+		return nil
+	}
+	dir, base := path.Split(abs)
+	parent := path.Dir(path.Clean(dir))
+	return []string{abs + ".failsafe", path.Join(parent, base+".failsafe")}
 }
 
 // adoptFingerprintBaseline records the current release fingerprint as the
