@@ -154,6 +154,55 @@ func TestVerifyManifest(t *testing.T) {
 	}
 }
 
+// A NickelHook library that the failsafe renamed aside counts as present. In the
+// 15 seconds after Nickel loads a hook, the .so is not at its path. A check in
+// that window reported "files missing" for kpm and NickelSync after an update.
+func TestVerifyManifestFailsafe(t *testing.T) {
+	a, sysroot := newUninstallApp(t)
+	// The qt6-support fork moves the lib one folder up.
+	mkfile(t, sysroot, "usr/local/Kobo/libnkpm.so.failsafe")
+	// Upstream NickelHook keeps it in the same folder.
+	mkfile(t, sysroot, "usr/local/Kobo/imageformats/libnickelsync.so.failsafe")
+	// A file that is not a .so has no failsafe copy.
+	mkfile(t, sysroot, "usr/local/Kobo/imageformats/notes.txt.failsafe")
+
+	members := []string{
+		"usr/local/Kobo/imageformats/libnkpm.so",
+		"usr/local/Kobo/imageformats/libnickelsync.so",
+		"usr/local/Kobo/imageformats/notes.txt",
+		"usr/local/Kobo/imageformats/libgone.so",
+	}
+	got := verifyManifest(a.paths, members)
+	want := []string{"usr/local/Kobo/imageformats/notes.txt", "usr/local/Kobo/imageformats/libgone.so"}
+	if !equalStrings(got, want) {
+		t.Errorf("verifyManifest = %v, want %v", got, want)
+	}
+}
+
+// The first run after the boot that installed an update promotes the staging.
+// If it runs while the hooks are renamed aside, it must not record missing files.
+func TestReconcileInFailsafeWindow(t *testing.T) {
+	a, sysroot := newUninstallApp(t)
+	mkfile(t, sysroot, "mnt/onboard/.adds/kpm/bin/kpm")
+	mkfile(t, sysroot, "usr/local/Kobo/libnkpm.so.failsafe")
+	ps := a.state.Get("kpm")
+	ps.StagedVersion = "0.17.2"
+	ps.StagedManifest = []string{"mnt/onboard/.adds/kpm/bin/kpm", "usr/local/Kobo/imageformats/libnkpm.so"}
+	a.state.StagedSHA256 = "hash"
+	a.state.StagedSize = 10
+	a.state.StagedCommitted = true
+	if err := a.reconcile(); err != nil {
+		t.Fatal(err)
+	}
+	ps = a.state.Get("kpm")
+	if ps.InstalledVersion != "0.17.2" {
+		t.Fatalf("staging should promote, installed = %q", ps.InstalledVersion)
+	}
+	if len(ps.MissingFiles) != 0 {
+		t.Errorf("a hook in the failsafe window is not missing, got %v", ps.MissingFiles)
+	}
+}
+
 // A: post-install manifest verification. A promoted package whose manifest
 // member never landed (an rcS failure or foreign tgz that still promoted)
 // records MissingFiles + a WARN naming the file, then self-clears on a later
